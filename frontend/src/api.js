@@ -22,13 +22,15 @@ async function request(path, options = {}) {
   return response.json();
 }
 
-const post = (path, body) => request(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+const post = (path, body) =>
+  request(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
+  health: () => request("/health"),
   state: () => request("/agent/state"),
   runs: (limit = 30) => request(`/agent/runs?limit=${limit}`),
   run: (id) => request(`/agent/runs/${id}`),
-  audit: (limit = 40) => request(`/audit?limit=${limit}`),
+  audit: (limit = 50) => request(`/audit?limit=${limit}`),
   plan: (goal, budget) => post("/agent/plan", { goal, budget }),
   approve: (id, approved) => post(`/agent/runs/${id}/approve`, { approved }),
   execute: (id) => post(`/agent/runs/${id}/execute`),

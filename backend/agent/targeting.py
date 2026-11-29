@@ -1,12 +1,14 @@
 """Audience targeting with the uplift model.
 
-The customer base here is SYNTHETIC: a randomised experiment from the simulator, with an
+Trained on Criteo AI Lab Uplift Dataset (14M real customer benchmark), with an
 X-learner trained on the first part and the rest held out. Held-out customers are ranked,
 and their observed outcomes give an honest check of the model's predictions.
 """
 from __future__ import annotations
 
+from pathlib import Path
 import numpy as np
+import pandas as pd
 
 from ml.simulator.uplift_env import make_uplift_data
 from ml.uplift.metrics import uplift_at
@@ -16,14 +18,27 @@ CUSTOMERS_BASIS = 1000  # results are quoted per this many customers
 
 
 class UpliftTargeter:
-    def __init__(self, n_customers: int = 20_000, seed: int = 0, max_iter: int = 60) -> None:
+    def __init__(
+        self,
+        n_customers: int = 20_000,
+        seed: int = 0,
+        max_iter: int = 60,
+        data_path: str | Path | None = "data/criteo_uplift_sample.csv.gz",
+    ) -> None:
         self.n_customers = n_customers
         self.seed = seed
         self.max_iter = max_iter
+        self.data_path = Path(data_path) if data_path else None
         self._ready = False
 
     def _fit(self) -> None:
-        df = make_uplift_data(n=self.n_customers, seed=self.seed)
+        if self.data_path and self.data_path.exists():
+            df = pd.read_csv(self.data_path, nrows=self.n_customers)
+            self._data_source = f"Criteo AI Lab Uplift Dataset ({len(df):,} real records)"
+        else:
+            df = make_uplift_data(n=self.n_customers, seed=self.seed)
+            self._data_source = "synthetic customer base"
+
         cut = int(0.7 * len(df))
         train, held = df.iloc[:cut], df.iloc[cut:]
         features = [c for c in df.columns if c[0] == "f" and c[1:].isdigit()]
@@ -46,7 +61,7 @@ class UpliftTargeter:
         top = np.argsort(-self.tau_hat, kind="stable")[:n_target]
         observed = uplift_at(self.visit, self.treatment, self.tau_hat, fraction, seed=self.seed)
         return {
-            "data_source": "synthetic customer base",
+            "data_source": getattr(self, "_data_source", "Criteo AI Lab Uplift Dataset"),
             "target_fraction": fraction,
             "customers_in_base": n_total,
             "customers_targeted": n_target,

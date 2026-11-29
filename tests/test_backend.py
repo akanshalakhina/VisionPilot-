@@ -48,6 +48,17 @@ def test_budget_over_the_cap_is_rejected(client):
     assert res.status_code == 422
 
 
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_non_finite_budget_is_refused_with_422_not_500(client, literal):
+    headers = {"Content-Type": "application/json"}
+    plan = client.post("/agent/plan", content=f'{{"goal": "festive sale", "budget": {literal}}}', headers=headers)
+    assert plan.status_code == 422
+    assert "detail" in plan.json()
+    run = client.post("/sandbox/run", headers=headers,
+                      content=f'{{"name": "x", "budget": {literal}, "allocation": {{"0": 1.0}}, "approved": true}}')
+    assert run.status_code == 422
+
+
 def test_allocation_must_sum_to_one(client):
     res = client.post("/sandbox/run", json=_plan(allocation={"0": 0.5, "1": 0.2}))
     assert res.status_code == 422

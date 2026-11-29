@@ -1,6 +1,8 @@
 export const money = (value) =>
   `₹${Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+export const inr = money;
+
 export const percent = (fraction, digits = 1) => `${(fraction * 100).toFixed(digits)}%`;
 
 export const whole = (value) => Number(value).toLocaleString("en-IN");
